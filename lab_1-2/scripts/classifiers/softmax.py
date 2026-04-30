@@ -1,7 +1,6 @@
 from builtins import range
 import numpy as np
 from random import shuffle
-from past.builtins import xrange
 
 def softmax_loss_naive(W, X, y, reg):
     """
@@ -32,30 +31,18 @@ def softmax_loss_naive(W, X, y, reg):
     # regularization!                                                           #
     #############################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-
     num_train = X.shape[0]
-    num_classes = W.shape[1]
-
     for i in range(num_train):
         scores = X[i].dot(W)
         scores -= np.max(scores)
-
-        exp_scores = np.exp(scores)
-        probs = exp_scores / np.sum(exp_scores)
-
-        loss += -np.log(probs[y[i]])
-
-        for j in range(num_classes):
-            if j == y[i]:
-                dW[:, j] += (probs[j] - 1) * X[i]
-            else:
-                dW[:, j] += probs[j] * X[i]
-
-    loss /= num_train
-    dW /= num_train
-
-    loss += reg * np.sum(W * W)
-    dW += 2 * reg * W
+        probs = np.exp(scores)
+        probs /= np.sum(probs)
+        loss -= np.log(probs[y[i]])
+        for j in range(W.shape[1]):
+            dW[:, j] += probs[j] * X[i]
+        dW[:, y[i]] -= X[i]
+    loss = loss / num_train + reg * np.sum(W * W)
+    dW = dW / num_train + 2 * reg * W
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
@@ -79,25 +66,13 @@ def softmax_loss_vectorized(W, X, y, reg):
     # regularization!                                                           #
     #############################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-
-    num_train = X.shape[0]
-
     scores = X.dot(W)
     scores -= np.max(scores, axis=1, keepdims=True)
-
     exp_scores = np.exp(scores)
     probs = exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
-
-    correct_class_probs = probs[np.arange(num_train), y]
-    loss = -np.sum(np.log(correct_class_probs)) / num_train
-    loss += reg * np.sum(W * W)
-
-    dscores = probs.copy()
-    dscores[np.arange(num_train), y] -= 1
-    dscores /= num_train
-
-    dW = X.T.dot(dscores)
-    dW += 2 * reg * W
+    loss = -np.mean(np.log(probs[np.arange(X.shape[0]), y])) + reg * np.sum(W * W)
+    probs[np.arange(X.shape[0]), y] -= 1
+    dW = X.T.dot(probs) / X.shape[0] + 2 * reg * W
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
